@@ -39,7 +39,7 @@ export const MOCK_PRODUCTS: Product[] = [
     manufacturer: 'Generic India',
     description_en: 'Effective for fever and mild pain relief.',
     description_hi: 'बुखार और हल्के दर्द से राहत के लिए प्रभावी।',
-    image: 'https://picsum.photos/400/400?random=1',
+    image: '/products/paracetamol.svg',
     rating: 4.5,
     reviews: 120
   },
@@ -58,7 +58,7 @@ export const MOCK_PRODUCTS: Product[] = [
     manufacturer: 'HealthBoost',
     description_en: 'Boosts immunity and skin health.',
     description_hi: 'रोग प्रतिरोधक क्षमता और त्वचा के स्वास्थ्य को बढ़ाता है।',
-    image: 'https://picsum.photos/400/400?random=2',
+    image: '/products/vitamin-c.svg',
     rating: 4.8,
     reviews: 85
   },
@@ -77,7 +77,7 @@ export const MOCK_PRODUCTS: Product[] = [
     manufacturer: 'MedCure',
     description_en: 'Antibiotic for bacterial infections.',
     description_hi: 'जीवाणु संक्रमण के लिए एंटीबायोटिक।',
-    image: 'https://picsum.photos/400/400?random=3',
+    image: '/products/amoxicillin.svg',
     rating: 4.2,
     reviews: 40
   },
@@ -96,7 +96,7 @@ export const MOCK_PRODUCTS: Product[] = [
     manufacturer: 'SugarFree Labs',
     description_en: 'Used for treating type 2 diabetes.',
     description_hi: 'टाइप 2 मधुमेह के उपचार के लिए उपयोग किया जाता है।',
-    image: 'https://picsum.photos/400/400?random=4',
+    image: '/products/metformin.svg',
     rating: 4.6,
     reviews: 200
   }

@@ -31,7 +31,12 @@ const saveData = <T,>(key: string, data: T) => {
 
 // Service object
 export const DataService = {
-  getProducts: (): Product[] => loadData(KEYS.PRODUCTS, MOCK_PRODUCTS),
+  // Browsers that saved the catalogue earlier still hold the old random photos; swap those for the sample pictures
+  getProducts: (): Product[] => loadData(KEYS.PRODUCTS, MOCK_PRODUCTS).map(p =>
+    p.image.startsWith('https://picsum.photos/')
+      ? { ...p, image: MOCK_PRODUCTS.find(m => m.id === p.id)?.image ?? p.image }
+      : p
+  ),
   saveProducts: (products: Product[]) => saveData(KEYS.PRODUCTS, products),
   
   getOrders: (): Order[] => loadData(KEYS.ORDERS, []),
