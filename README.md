@@ -14,7 +14,7 @@ This is a front-end demo, not a production shop:
 
 - There is no backend. Products, orders, settings and users are stored in the browser's `localStorage` (`services/dataService.ts`) and start from the sample data in `constants.ts`.
 - The login is simulated. Any password is accepted, and `admin@shop.com` opens the admin panel. Do not use it to protect real data.
-- Product names and prices are sample data.
+- Product names, prices and the weekly sales chart are sample data.
 
 ## Run locally
 

@@ -22,7 +22,11 @@ const loadData = <T,>(key: string, defaultData: T): T => {
 };
 
 const saveData = <T,>(key: string, data: T) => {
-  localStorage.setItem(key, JSON.stringify(data));
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch (e) {
+    console.error(`Error saving ${key}`, e); // browser storage is full or blocked
+  }
 };
 
 // Service object
@@ -36,13 +40,18 @@ export const DataService = {
   getSettings: (): ShopSettings => loadData(KEYS.SETTINGS, INITIAL_SETTINGS),
   saveSettings: (settings: ShopSettings) => saveData(KEYS.SETTINGS, settings),
 
+  // Points are kept per email, so spent points stay spent after the next login
+  savePoints: (email: string, points: number) =>
+    saveData(KEYS.USERS, { ...loadData<Record<string, number>>(KEYS.USERS, {}), [email]: points }),
+
   // Simple Auth Simulation
   login: (email: string, role: 'admin' | 'customer'): User | null => {
     if (role === 'admin' && email === MOCK_ADMIN_USER.email) return MOCK_ADMIN_USER;
     if (role === 'customer') {
       // For demo, just return the mock customer if email matches, or create a new temp one
-      if (email === MOCK_CUSTOMER_USER.email) return MOCK_CUSTOMER_USER;
-      return { ...MOCK_CUSTOMER_USER, id: 'new-cust', email, name: 'New Customer', points: 0 };
+      const points = loadData<Record<string, number>>(KEYS.USERS, {})[email];
+      if (email === MOCK_CUSTOMER_USER.email) return { ...MOCK_CUSTOMER_USER, points: points ?? MOCK_CUSTOMER_USER.points };
+      return { ...MOCK_CUSTOMER_USER, id: `cust-${email}`, email, name: 'New Customer', points: points ?? 0, addresses: [] };
     }
     return null;
   }

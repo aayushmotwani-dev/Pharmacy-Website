@@ -125,6 +125,11 @@ const App: React.FC = () => {
   };
 
   const addToCart = (product: Product) => {
+    const inCart = cart.find(item => item.id === product.id)?.quantity ?? 0;
+    if (inCart >= product.stock) {
+      showNotification(product.stock === 0 ? "Out of stock" : `Only ${product.stock} in stock`, 'error');
+      return;
+    }
     setCart(prev => {
       const existing = prev.find(item => item.id === product.id);
       if (existing) {
@@ -144,6 +149,11 @@ const App: React.FC = () => {
       removeFromCart(id);
       return;
     }
+    const stock = products.find(p => p.id === id)?.stock ?? 0;
+    if (qty > stock) {
+      showNotification(`Only ${stock} in stock`, 'error');
+      return;
+    }
     setCart(prev => prev.map(item => item.id === id ? { ...item, quantity: qty } : item));
   };
 
@@ -151,6 +161,18 @@ const App: React.FC = () => {
     const newOrders = [order, ...orders];
     setOrders(newOrders);
     DataService.saveOrders(newOrders);
+    const newProducts = products.map(p => {
+      const bought = order.items.find(item => item.id === p.id)?.quantity ?? 0;
+      return bought ? { ...p, stock: Math.max(0, p.stock - bought) } : p;
+    });
+    setProducts(newProducts);
+    DataService.saveProducts(newProducts);
+    if (user) {
+      const earned = Math.floor(order.total / settings.loyaltyRatio);
+      const points = user.points - order.pointsRedeemed + earned;
+      setUser({ ...user, points });
+      DataService.savePoints(user.email, points);
+    }
     setCart([]);
     showNotification("Order placed successfully!", 'success');
   };
@@ -470,7 +492,8 @@ const ProductManager = () => {
   };
 
   const validateForm = () => {
-    if (!formData.name_en || formData.price <= 0 || formData.stock < 0) {
+    // An empty number field gives NaN, so ask for valid values instead of excluding wrong ones
+    if (!formData.name_en || !(formData.price > 0) || !(formData.mrp >= 0) || !(formData.stock >= 0)) {
       showNotification("Please fix validation errors", 'error');
       return false;
     }
@@ -487,13 +510,25 @@ const ProductManager = () => {
     setIsModalOpen(false);
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 2 * 1024 * 1024) { // 2MB
-        showNotification("Image too large. Auto-compressing...", 'error');
+      // Shrink the picture and keep it as data, so it is still there after a reload
+      try {
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, 600 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        const ctx = canvas.getContext('2d')!;
+        ctx.fillStyle = '#fff'; // JPEG has no transparency
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const image = canvas.toDataURL('image/jpeg', 0.8);
+        setFormData(prev => ({ ...prev, image }));
+      } catch {
+        showNotification("This file is not a readable image", 'error');
       }
-      setFormData({ ...formData, image: URL.createObjectURL(file) });
     }
   };
 
@@ -598,14 +633,14 @@ const ProductManager = () => {
                 <Input 
                   label="Selling Price (₹)" 
                   type="number" 
-                  value={formData.price} 
+                  value={Number.isNaN(formData.price) ? '' : formData.price} 
                   onChange={e => setFormData({...formData, price: parseFloat(e.target.value)})}
-                  error={formData.price <= 0 ? "Must be > 0" : undefined}
+                  error={!(formData.price > 0) ? "Must be > 0" : undefined}
                 />
                 <Input 
                   label="MRP (Original Price) (₹)" 
                   type="number" 
-                  value={formData.mrp} 
+                  value={Number.isNaN(formData.mrp) ? '' : formData.mrp} 
                   onChange={e => setFormData({...formData, mrp: parseFloat(e.target.value)})}
                   helperText={formData.mrp > 0 ? "Displayed as crossed out" : "Optional"}
                 />
@@ -621,9 +656,9 @@ const ProductManager = () => {
              <Input 
                label="Stock Quantity" 
                type="number" 
-               value={formData.stock} 
+               value={Number.isNaN(formData.stock) ? '' : formData.stock} 
                onChange={e => setFormData({...formData, stock: parseInt(e.target.value)})}
-               error={formData.stock < 0 ? "Cannot be negative" : undefined}
+               error={!(formData.stock >= 0) ? "Must be 0 or more" : undefined}
              />
              <Select 
                label="Category" 
@@ -866,7 +901,7 @@ const CustomerApp = () => {
 };
 
 const CustomerHome = ({ onCategoryClick }: { onCategoryClick: (c: string) => void }) => {
-  const { products, language, addToCart } = useAppContext();
+  const { products, language, addToCart, settings } = useAppContext();
   
   const featuredProducts = products.slice(0, 4);
 
@@ -877,7 +912,7 @@ const CustomerHome = ({ onCategoryClick }: { onCategoryClick: (c: string) => voi
         <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-10 -mt-10 blur-xl"></div>
         <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full -ml-8 -mb-8 blur-xl"></div>
         <h2 className="text-3xl font-extrabold mb-3 relative z-10 drop-shadow-sm">{language === 'en' ? 'Quality Meds, Lowest Prices' : 'गुणवत्तापूर्ण दवाएं, सबसे कम दाम'}</h2>
-        <p className="opacity-95 mb-6 text-lg relative z-10 font-medium">{language === 'en' ? 'Free delivery on orders over ₹500' : '₹500 से ऊपर के ऑर्डर पर मुफ्त डिलीवरी'}</p>
+        <p className="opacity-95 mb-6 text-lg relative z-10 font-medium">{language === 'en' ? `Free delivery on orders over ₹${settings.minFreeDelivery}` : `₹${settings.minFreeDelivery} से ऊपर के ऑर्डर पर मुफ्त डिलीवरी`}</p>
         <button onClick={() => onCategoryClick(CATEGORIES[0])} className="bg-white text-teal-600 px-6 py-2.5 rounded-full font-bold hover:bg-teal-50 hover:scale-105 transition-all shadow-md">
           {language === 'en' ? 'Shop Now' : 'अभी खरीदें'}
         </button>
@@ -1038,13 +1073,16 @@ const CustomerProducts = ({ category, setCategory }: { category: string | null, 
 };
 
 const CustomerCart = () => {
-  const { cart, removeFromCart, updateCartQuantity, user, settings, placeOrder, openLoginModal } = useAppContext();
+  const { cart, removeFromCart, updateCartQuantity, user, settings, placeOrder, openLoginModal, showNotification } = useAppContext();
   const [pointsToRedeem, setPointsToRedeem] = useState(0);
   const [step, setStep] = useState<'cart' | 'checkout'>('cart');
   const [address, setAddress] = useState(user?.addresses.find(a => a.isDefault) || user?.addresses[0] || { street: '', zip: '' });
   
   const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const discount = pointsToRedeem * settings.pointValue;
+  // The cart can shrink after the points were chosen
+  const maxPoints = Math.floor(Math.min(user?.points ?? 0, subtotal / settings.pointValue));
+  const points = Math.min(pointsToRedeem, maxPoints);
+  const discount = points * settings.pointValue;
   const delivery = subtotal >= settings.minFreeDelivery ? 0 : settings.deliveryCharge;
   const total = Math.max(0, subtotal + delivery - discount);
 
@@ -1059,7 +1097,9 @@ const CustomerCart = () => {
 
   const handleCheckout = () => {
     if (step === 'cart') setStep('checkout');
-    else {
+    else if (!address.street.trim() || !/^\d{6}$/.test(address.zip.trim())) {
+      showNotification("Please enter your street and a 6-digit pincode", 'error');
+    } else {
       // Final Order
       placeOrder({
         id: Date.now().toString(),
@@ -1067,11 +1107,12 @@ const CustomerCart = () => {
         items: cart,
         total,
         discount,
-        pointsRedeemed: pointsToRedeem,
+        pointsRedeemed: points,
         status: 'Pending',
         date: new Date().toISOString(),
         address: { ...address, id: 'temp', city: 'Jabalpur', state: 'MP', isDefault: false }
       });
+      setPointsToRedeem(0);
       setStep('cart');
     }
   };
@@ -1109,7 +1150,7 @@ const CustomerCart = () => {
           <Input label="Pincode (Jabalpur)" value={address.zip} onChange={e => setAddress({...address, zip: e.target.value})} />
           <div className="bg-yellow-50 dark:bg-yellow-900/20 p-3 rounded text-sm text-yellow-700 dark:text-yellow-400 flex items-start border border-yellow-100 dark:border-yellow-900/30">
              <MapPin className="w-4 h-4 mr-2 mt-0.5" /> 
-             We verify address is within 30km radius of Wright Town.
+             We deliver within {settings.deliveryRadiusKm} km of Wright Town.
           </div>
         </Card>
       )}
@@ -1129,15 +1170,15 @@ const CustomerCart = () => {
             <div className="flex justify-between items-center mb-2">
               <span className="text-sm text-coral-600 font-bold flex items-center"><Star className="w-3 h-3 mr-1 fill-current" /> Use Loyalty Points ({user.points})</span>
               <input 
-                type="range" min="0" max={Math.min(user.points, subtotal / settings.pointValue)} 
-                value={pointsToRedeem}
+                type="range" min="0" max={maxPoints} 
+                value={points}
                 onChange={(e) => setPointsToRedeem(parseInt(e.target.value))}
                 className="accent-coral-500 h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer"
               />
             </div>
-            {pointsToRedeem > 0 && (
+            {points > 0 && (
               <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
-                <span>Discount ({pointsToRedeem} pts)</span>
+                <span>Discount ({points} pts)</span>
                 <span>-₹{discount.toFixed(0)}</span>
               </div>
             )}
@@ -1169,7 +1210,7 @@ const CustomerCart = () => {
 };
 
 const CustomerProfile = () => {
-  const { user, orders, logout } = useAppContext();
+  const { user, orders, logout, settings } = useAppContext();
 
   if (!user) return null;
 
@@ -1194,7 +1235,7 @@ const CustomerProfile = () => {
           </div>
           <div className="bg-white/20 backdrop-blur-md p-4 rounded-xl flex-1 border border-white/10">
             <p className="text-xs opacity-80 uppercase tracking-wider font-semibold">Wallet Value</p>
-            <p className="text-3xl font-bold mt-1">₹{(user.points * 0.1).toFixed(0)}</p>
+            <p className="text-3xl font-bold mt-1">₹{(user.points * settings.pointValue).toFixed(0)}</p>
           </div>
         </div>
       </Card>
