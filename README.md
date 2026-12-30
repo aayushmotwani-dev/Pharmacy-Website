@@ -1,6 +1,6 @@
-# Jabalpur Generic Meds
+# Jabalpur Generic Meds — bilingual React storefront and admin dashboard
 
-A demo storefront and admin panel for a generic-medicine shop, built with React, TypeScript and Vite. Customers get an English/Hindi interface and a light/dark theme. The shop owner gets a separate admin dashboard.
+I built both sides of a sample shop in React, TypeScript and Vite. Switch between Hindi and English, redeem loyalty points at checkout, then inspect the order in the admin dashboard. The demo uses sample data and stores changes locally in your browser.
 
 ## Features
 
@@ -27,3 +27,6 @@ npm run dev
 
 The app runs at http://localhost:3000. Build with `npm run build`.
 
+---
+
+[Aayush Motwani](https://github.com/aayushmotwani-dev) · [Engineering portfolio](https://aayushmotwani.vercel.app/)
