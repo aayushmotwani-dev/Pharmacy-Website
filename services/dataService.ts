@@ -1,5 +1,5 @@
-import { Product, Order, User, ShopSettings } from '../types';
-import { MOCK_PRODUCTS, INITIAL_SETTINGS, MOCK_ADMIN_USER, MOCK_CUSTOMER_USER } from '../constants';
+import { Product, Order, User, ShopSettings, Language, Theme, CartLine } from '../types';
+import { MOCK_PRODUCTS, INITIAL_SETTINGS, MOCK_ADMIN_USER, MOCK_CUSTOMER_USER, sampleOrders } from '../constants';
 
 // Keys for localStorage
 const KEYS = {
@@ -7,7 +7,11 @@ const KEYS = {
   ORDERS: 'jabalpur_meds_orders',
   SETTINGS: 'jabalpur_meds_settings',
   USERS: 'jabalpur_meds_users',
-  CURRENT_USER: 'jabalpur_meds_current_user'
+  CURRENT_USER: 'jabalpur_meds_current_user',
+  WISHLISTS: 'jabalpur_meds_wishlists',
+  CART: 'jabalpur_meds_cart',
+  LANGUAGE: 'jabalpur_meds_language',
+  THEME: 'jabalpur_meds_theme'
 };
 
 // Helper to load or initialize data
@@ -21,11 +25,14 @@ const loadData = <T,>(key: string, defaultData: T): T => {
   }
 };
 
-const saveData = <T,>(key: string, data: T) => {
+/** False when the browser storage is full or blocked */
+const saveData = <T,>(key: string, data: T): boolean => {
   try {
     localStorage.setItem(key, JSON.stringify(data));
+    return true;
   } catch (e) {
-    console.error(`Error saving ${key}`, e); // browser storage is full or blocked
+    console.error(`Error saving ${key}`, e);
+    return false;
   }
 };
 
@@ -39,11 +46,28 @@ export const DataService = {
   ),
   saveProducts: (products: Product[]) => saveData(KEYS.PRODUCTS, products),
   
-  getOrders: (): Order[] => loadData(KEYS.ORDERS, []),
+  getOrders: (): Order[] => loadData(KEYS.ORDERS, null) ?? sampleOrders(),
   saveOrders: (orders: Order[]) => saveData(KEYS.ORDERS, orders),
   
   getSettings: (): ShopSettings => loadData(KEYS.SETTINGS, INITIAL_SETTINGS),
   saveSettings: (settings: ShopSettings) => saveData(KEYS.SETTINGS, settings),
+
+  getCart: (): CartLine[] => loadData(KEYS.CART, []),
+  saveCart: (cart: CartLine[]) => saveData(KEYS.CART, cart),
+
+  getLanguage: (): Language => loadData<Language>(KEYS.LANGUAGE, 'en'),
+  saveLanguage: (language: Language) => saveData(KEYS.LANGUAGE, language),
+  saveTheme: (theme: Theme) => saveData(KEYS.THEME, theme),
+
+  // Stay logged in after a reload
+  getSession: (): User | null => {
+    const s = loadData<{ email: string; role: 'admin' | 'customer' } | null>(KEYS.CURRENT_USER, null);
+    return s && DataService.login(s.email, s.role);
+  },
+  saveSession: (user: User | null) => saveData(KEYS.CURRENT_USER, user && { email: user.email, role: user.role }),
+
+  saveWishlist: (email: string, ids: string[]) =>
+    saveData(KEYS.WISHLISTS, { ...loadData<Record<string, string[]>>(KEYS.WISHLISTS, {}), [email]: ids }),
 
   // Points are kept per email, so spent points stay spent after the next login
   savePoints: (email: string, points: number) =>
@@ -55,8 +79,9 @@ export const DataService = {
     if (role === 'customer') {
       // For demo, just return the mock customer if email matches, or create a new temp one
       const points = loadData<Record<string, number>>(KEYS.USERS, {})[email];
-      if (email === MOCK_CUSTOMER_USER.email) return { ...MOCK_CUSTOMER_USER, points: points ?? MOCK_CUSTOMER_USER.points };
-      return { ...MOCK_CUSTOMER_USER, id: `cust-${email}`, email, name: 'New Customer', points: points ?? 0, addresses: [] };
+      const wishlist = loadData<Record<string, string[]>>(KEYS.WISHLISTS, {})[email];
+      if (email === MOCK_CUSTOMER_USER.email) return { ...MOCK_CUSTOMER_USER, points: points ?? MOCK_CUSTOMER_USER.points, wishlist: wishlist ?? MOCK_CUSTOMER_USER.wishlist };
+      return { ...MOCK_CUSTOMER_USER, id: `cust-${email}`, email, name: 'New Customer', points: points ?? 0, addresses: [], wishlist: wishlist ?? [] };
     }
     return null;
   }

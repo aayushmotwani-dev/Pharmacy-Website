@@ -47,6 +47,12 @@ export interface CartItem extends Product {
   quantity: number;
 }
 
+/** What the cart stores; price and stock come from the catalogue */
+export interface CartLine {
+  id: string;
+  quantity: number;
+}
+
 export interface Order {
   id: string;
   userId: string;
@@ -69,9 +75,4 @@ export interface ShopSettings {
   pointValue: number; // 1 point = X rupees
   minFreeDelivery: number;
   deliveryCharge: number;
-}
-
-export interface StatData {
-  name: string;
-  value: number;
 }
