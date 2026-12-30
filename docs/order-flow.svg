@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="340" viewBox="0 0 1000 340" role="img" aria-labelledby="title description">
+<title id="title">From product search to order review</title>
+<desc id="description">STORE DEMO   /   REACT + TYPESCRIPT</desc>
+<rect width="1000" height="340" rx="16" fill="#12212d"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#f3f7fa">
+<text x="40" y="46" font-weight="bold" font-size="18" letter-spacing="2" fill="#78e5be">STORE DEMO   /   REACT + TYPESCRIPT</text>
+<text x="40" y="92" font-weight="bold" font-size="34">From product search to order review</text>
+<g transform="translate(40 128)"><rect width="276" height="128" rx="12" fill="#1e3444"/><text x="20" y="32" font-size="17" font-weight="bold" fill="#78e5be" letter-spacing="1">01   CUSTOMER</text><text x="20" y="72" font-size="25" font-weight="bold">Find a product</text><text x="20" y="103" font-size="19" fill="#cad7df">English or Hindi</text></g>
+<g transform="translate(362 128)"><rect width="276" height="128" rx="12" fill="#1e3444"/><text x="20" y="32" font-size="17" font-weight="bold" fill="#78e5be" letter-spacing="1">02   CHECKOUT</text><text x="20" y="72" font-size="25" font-weight="bold">Place an order</text><text x="20" y="103" font-size="19" fill="#cad7df">Redeem loyalty points</text></g>
+<g transform="translate(684 128)"><rect width="276" height="128" rx="12" fill="#1e3444"/><text x="20" y="32" font-size="17" font-weight="bold" fill="#78e5be" letter-spacing="1">03   ADMIN</text><text x="20" y="72" font-size="25" font-weight="bold">Review orders</text><text x="20" y="103" font-size="19" fill="#cad7df">Manage the catalogue</text></g><path d="M325 192h28m-9-9 9 9-9 9 M647 192h28m-9-9 9 9-9 9" fill="none" stroke="#78e5be" stroke-width="3" stroke-linecap="round"/><text x="40" y="306" font-size="21" fill="#d2e3eb">Both views use the same sample data in this browser’s local storage.</text>
+</g></svg>

@@ -2,6 +2,8 @@
 
 I built both sides of a sample shop in React, TypeScript and Vite. Switch between Hindi and English, redeem loyalty points at checkout, then inspect the order in the admin dashboard. The demo uses sample data and stores changes locally in your browser.
 
+![Customers search in English or Hindi and place orders that the administrator can review in the same browser.](docs/order-flow.svg)
+
 ## Features
 
 - **Customer side**: product browsing and search, cart and checkout with redeemable loyalty points, English and Hindi (`name_en` / `name_hi` on every product)
